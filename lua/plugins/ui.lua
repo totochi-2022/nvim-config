@@ -471,136 +471,57 @@ return {
     -- スクロールバー
     {
         'petertriho/nvim-scrollbar',
-        -- 2026-11-16 に main が v2 に替わり、setup() の書き方が変わる(予告メッセージが出ていた)。
-        -- v1 に固定して現状維持。移行するなら https://github.com/petertriho/nvim-scrollbar/issues/121
-        branch = 'v1',
+        -- v2（2026-11-16 に main が v1 から入れ替わった）。v1 のオプションは受け付けずエラーになるので書き換えた。
+        -- 対応表: https://github.com/petertriho/nvim-scrollbar/blob/main/docs/migration.md
+        -- 形は「共通（set_highlights / exclude / providers / marks）＋ scrollbar ブロック」。この 6 つ以外は上の階層に置けない。
+        -- hlslens は v2 では要らない（検索マークは本体の / ? を読む）ので依存から外した。hlslens 自体は motion.lua が持っている。
         dependencies = {
-            'kevinhwang91/nvim-hlslens',
             'lewis6991/gitsigns.nvim'
         },
         config = function()
             require('scrollbar').setup({
-                show = true,
-                show_in_active_only = false,
                 set_highlights = true,
-                folds = 1000,                -- handle folds, set to number to disable folds if no. of lines in buffer exceeds this
-                max_lines = false,           -- disables if no. of lines in buffer exceeds this
-                hide_if_all_visible = false, -- Hides everything if all lines are visible
-                throttle_ms = 100,
-                handle = {
-                    text = " ",
-                    color = nil,
-                    cterm = nil,
-                    highlight = "CursorColumn",
-                    hide_if_all_visible = true, -- Hides handle if all lines are visible
+                -- v1 の excluded_buftypes / excluded_filetypes。名前で書くと既定に「足す」（リストだと既定を置き換える）
+                exclude = {
+                    buftypes = { terminal = true },
+                    filetypes = { prompt = true, TelescopePrompt = true, noice = true, oil = true },
                 },
-                marks = {
-                    Cursor = {
-                        text = "•",
-                        priority = 0,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "Normal",
-                    },
-                    Search = {
-                        text = { "-", "=" },
-                        priority = 1,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "Search",
-                    },
-                    Error = {
-                        text = { "-", "=" },
-                        priority = 2,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "DiagnosticVirtualTextError",
-                    },
-                    Warn = {
-                        text = { "-", "=" },
-                        priority = 3,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "DiagnosticVirtualTextWarn",
-                    },
-                    Info = {
-                        text = { "-", "=" },
-                        priority = 4,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "DiagnosticVirtualTextInfo",
-                    },
-                    Hint = {
-                        text = { "-", "=" },
-                        priority = 5,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "DiagnosticVirtualTextHint",
-                    },
-                    Misc = {
-                        text = { "-", "=" },
-                        priority = 6,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "Normal",
-                    },
-                    GitAdd = {
-                        text = "│",
-                        priority = 7,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "GitSignsAdd",
-                    },
-                    GitChange = {
-                        text = "│",
-                        priority = 7,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "GitSignsChange",
-                    },
-                    GitDelete = {
-                        text = "▁",
-                        priority = 7,
-                        color = nil,
-                        cterm = nil,
-                        highlight = "GitSignsDelete",
-                    },
-                },
-                excluded_buftypes = {
-                    "terminal",
-                },
-                excluded_filetypes = {
-                    "prompt",
-                    "TelescopePrompt",
-                    "noice",
-                    "oil",
-                },
-                autocmd = {
-                    render = {
-                        "BufWinEnter",
-                        "TabEnter",
-                        "TermEnter",
-                        "WinEnter",
-                        "CmdwinLeave",
-                        "TextChanged",
-                        "VimResized",
-                        "WinScrolled",
-                    },
-                    clear = {
-                        "BufWinLeave",
-                        "TabLeave",
-                        "TermLeave",
-                        "WinLeave",
-                    },
-                },
-                handlers = {
+                -- v1 の handlers。handle は providers に無く、thumb として scrollbar.layout に入っている
+                providers = {
                     cursor = true,
                     diagnostic = true,
-                    gitsigns = true, -- Requires gitsigns
-                    handle = true,
-                    search = true,   -- Requires hlslens
-                    ale = false,     -- Requires ALE
+                    gitsigns = true,
+                    search = true, -- v2 は本体の検索を読む（hlslens 不要）
+                    ale = false,
                 },
+                -- 型の名前は v1 と同じ。既定の定義に上書きで混ざるので、変えたいものだけ書けばよい
+                marks = {
+                    Cursor    = { text = "•",          priority = 0, highlight = "Normal" },
+                    Search    = { text = { "-", "=" }, priority = 1, highlight = "Search" },
+                    Error     = { text = { "-", "=" }, priority = 2, highlight = "DiagnosticVirtualTextError" },
+                    Warn      = { text = { "-", "=" }, priority = 3, highlight = "DiagnosticVirtualTextWarn" },
+                    Info      = { text = { "-", "=" }, priority = 4, highlight = "DiagnosticVirtualTextInfo" },
+                    Hint      = { text = { "-", "=" }, priority = 5, highlight = "DiagnosticVirtualTextHint" },
+                    Misc      = { text = { "-", "=" }, priority = 6, highlight = "Normal" },
+                    GitAdd    = { text = "│",          priority = 7, highlight = "GitSignsAdd" },
+                    GitChange = { text = "│",          priority = 7, highlight = "GitSignsChange" },
+                    GitDelete = { text = "▁",          priority = 7, highlight = "GitSignsDelete" },
+                },
+                scrollbar = {
+                    show = true,
+                    visibility = "all",  -- v1 の show_in_active_only = false
+                    unit = "screenline", -- v1 の folds = 1000（折りたたみ・折り返しを数える。v2 に行数の上限は無い）
+                    max_lines = false,
+                    hide_if_all_visible = false,
+                    throttle_ms = 100,   -- v1 と同じ値。v2 の既定は 16（そちらの方が滑らか）
+                    thumb = {            -- v1 の handle
+                        text = " ",
+                        highlight = "CursorColumn",
+                        hide_if_all_visible = true,
+                    },
+                },
+                -- v1 の autocmd.render / clear は廃止。render は scrollbar.events だが v2 の既定に任せる。
+                -- clear は無くなった（アクティブな窓だけにするなら visibility = "active"）
             })
         end,
     },
