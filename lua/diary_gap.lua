@@ -182,7 +182,11 @@ local function view_lines(g)
         vim.list_extend(out, { "", "## サマリー" })
       elseif sec == "## 日記にした方がいい項目" then
         vim.list_extend(out, { "", ("## 日記にした方がいい項目（未処理 %d 件）"):format(g.n), "" })
-      elseif sec:match("^## Claude Code の更新") or sec == "## あとで確認" then
+      elseif sec:match("^## Claude Code の更新") then
+        -- <Space> で「✅ 読んだ」(読んだ版を diary-gap が覚え、次のレポートからはその後の版の分だけ出す)
+        vim.list_extend(out, { "", has(sec, "✅") and sec or (sec .. "　（読んだら <Space>）"), "" })
+        item_at[#out - 1] = i
+      elseif sec == "## あとで確認" then
         vim.list_extend(out, { "", sec, "" })
       elseif sec == CONFLICTS then
         vim.list_extend(out, { "", ("## 日記に付けた ⚠（戻す待ち %d 件。印が無ければそのまま）"):format(g.conflicts), "" })
@@ -241,7 +245,9 @@ end
 local function cycle_mark(g, i)
   local l = g.lines[i]
   local base = unmarked(l)
-  if l:match("^### ") then
+  if l:match("^## Claude Code の更新") then
+    l = has(l, "✅") and base or (base .. " ✅ 読んだ")
+  elseif l:match("^### ") then
     if has(l, "✅") then return false end
     l = has(l, "📝") and (base .. " ⏭ 見送り") or has(l, "⏭") and base or (base .. " 📝 日記に")
   else
@@ -279,6 +285,11 @@ local HELP = {
   "| ⏭ …（戻した） | 日記から外した。もう変えられない | Claude だけ |",
   "",
   "<Space>: ⚠ ⇄ 🗑（⏭ の行は変わらない）",
+  "",
+  "## Claude Code の更新",
+  "",
+  "毎朝の `claude update` の変更点。見出しで <Space> → ✅ 読んだ（もう一度で外す）。",
+  "読んだ版を覚え、次のレポートからはその後の版の分だけ出す。読むまでは毎日、読んだ版からの分をまとめて出す。",
   "",
   "## あとで確認",
   "",
